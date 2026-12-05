@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_face_name">Roulette</string>
+
+    <string name="config_theme_label">Roulette-Stil</string>
+    <string name="config_theme_gold">Klassik Gold</string>
+    <string name="config_theme_emerald">Imperial Smaragd</string>
+    <string name="config_theme_ruby">Karmesin Rubin</string>
+    <string name="config_theme_platinum">Mitternacht Platin</string>
+
+    <string name="config_wake_spin_label">Spin beim Aufwecken</string>
+    <string name="config_seconds_label">Sekunden-Punkt</string>
+    <string name="config_hint_label">Dreh-Hinweis</string>
+</resources>

@@ -1,0 +1,163 @@
+name: Build & Validate Watch Face
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.8
+
+      - name: Download Google WFF Validator & Memory Footprint Evaluator
+        run: |
+          mkdir -p .wff-tools
+          curl -sSL -o .wff-tools/wff-validator.jar https://github.com/google/watchface/releases/download/latest/wff-validator.jar
+          curl -sSL -o .wff-tools/memory-footprint.jar https://github.com/google/watchface/releases/download/latest/memory-footprint.jar
+
+      - name: Validate watchface.xml (WFF v2)
+        run: java -jar .wff-tools/wff-validator.jar 2 watchface/src/main/res/raw/watchface.xml
+
+      - name: Decode Release Keystore (if GitHub Secrets are configured)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "${{ github.workspace }}/release.jks"
+            echo "SIGNING_KEYSTORE_PATH=${{ github.workspace }}/release.jks" >> "$GITHUB_ENV"
+            echo "IS_RELEASE_SIGNED=true" >> "$GITHUB_ENV"
+            echo "✓ Release keystore decoded — APK & AAB will be signed with your release key."
+          else
+            echo "IS_RELEASE_SIGNED=false" >> "$GITHUB_ENV"
+            echo "⚠ Release signing secrets incomplete/missing — falling back to debug signing (Draft Release + -debug filename)."
+          fi
+
+      - name: Build Watch Face APK & Play Store AAB
+        env:
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease bundleRelease --no-daemon
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${{ github.workspace }}/release.jks"
+
+      - name: Evaluate WFF Memory Footprint
+        run: java -jar .wff-tools/memory-footprint.jar --watch-face watchface/build/outputs/apk/release/watchface-release.apk --schema-version 2
+
+      - name: Prepare named APK & AAB Release files
+        run: |
+          mkdir -p dist
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            SUFFIX="${GITHUB_REF_NAME}"
+          else
+            SUFFIX="build"
+          fi
+          if [ "${IS_RELEASE_SIGNED}" = "true" ]; then
+            APK_NAME="Roulette-${SUFFIX}.apk"
+            AAB_NAME="Roulette-${SUFFIX}.aab"
+          else
+            APK_NAME="Roulette-${SUFFIX}-debug.apk"
+            AAB_NAME="Roulette-${SUFFIX}-debug.aab"
+          fi
+          cp watchface/build/outputs/apk/release/watchface-release.apk "dist/${APK_NAME}"
+          cp watchface/build/outputs/bundle/release/watchface-release.aab "dist/${AAB_NAME}"
+          echo "RELEASE_APK=dist/${APK_NAME}" >> "$GITHUB_ENV"
+          echo "RELEASE_AAB=dist/${AAB_NAME}" >> "$GITHUB_ENV"
+          echo "APK_NAME=${APK_NAME}" >> "$GITHUB_ENV"
+          echo "AAB_NAME=${AAB_NAME}" >> "$GITHUB_ENV"
+
+      - name: Upload Watch Face APK & AAB Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: roulette-watchface
+          path: dist/Roulette-*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${IS_RELEASE_SIGNED}" = "true" ]; then
+            TITLE="${TAG} – Roulette Watch Face"
+            DRAFT_FLAG=()
+            SIGNING_NOTE=""
+          else
+            TITLE="${TAG} – Roulette Watch Face (Debug-Draft)"
+            DRAFT_FLAG=(--draft)
+            SIGNING_NOTE=$'\n> ⚠️ **Entwurf (Debug-Signatur):** Es sind noch nicht alle 4 Release-Signing-Secrets hinterlegt — diese APK/AAB ist nur mit dem temporären Debug-Key signiert.\n'
+          fi
+          REPO_URL="https://github.com/${GITHUB_REPOSITORY}/blob/main/store-assets/play-store"
+          cat <<EOF > release-notes.md
+          ![Roulette – Watch Face](${REPO_URL}/feature_graphic_1024x500.png?raw=true)
+          ${SIGNING_NOTE}
+          ## 🎰 Roulette – Watch Face (${TAG})
+
+          **Interaktives Europäisches Roulette-Watchface mit Uhrzeit, Schritten und Akku für runde Wear-OS-5+-Smartwatches.**
+
+          | Klassik Gold | Spin-Aktion | Imperial Smaragd | Always-On (AOD) |
+          | :---: | :---: | :---: | :---: |
+          | ![Klassik Gold](${REPO_URL}/wear-os/wear_01_classic_gold.png?raw=true) | ![Spin-Aktion](${REPO_URL}/wear-os/wear_02_spin_action.png?raw=true) | ![Imperial Smaragd](${REPO_URL}/wear-os/wear_03_imperial_emerald.png?raw=true) | ![AOD](${REPO_URL}/wear-os/wear_06_always_on_aod.png?raw=true) |
+
+          ### ✨ Highlights & Funktionen
+          - **Interaktives Europäisches Roulette-Rad (37 Fächer, 0–36):** Tippe auf das Rad oder wecke deine Uhr durch Armheben auf — Rad und Elfenbein-Kugel drehen sich gegenläufig, bremsen realistisch ab und springen ins Zielfach (8 abwechslungsreiche Ergebnisse inkl. Grün \`0\`, Rot & Schwarz).
+          - **Uhrzeit, Datum, Schritte & Akku im Zentrum:** Kontrastreiche Digitalzeit (automatisch 12h / 24h), aktuelles Datum, Schrittzähler, Akkustand (mit Lade-Blitz) sowie äußere Lünetten-Fortschrittsbögen (Warn-Rot bei ≤ 20 %) und optionaler Sekunden-Punkt.
+          - **4 edle Farbstile direkt auf der Uhr anpassbar:** *Klassik Gold*, *Imperial Smaragd*, *Karmesin Rubin*, *Mitternacht Platin* plus *Spin beim Aufwecken*, *Sekunden-Punkt* & *Dreh-Hinweis* (jeweils Ein/Aus).
+          - **Sparsames Always-On Display (AOD):** Minimalistisches Gold-Wireframe für OLED-Displays (Watch Face Format v2, WFF-validiert & Memory-Footprint bestanden).
+
+          ### 📥 Download & Installation
+          - **Direktinstallation auf der Uhr:** \`${APK_NAME}\` herunterladen und per ADB (\`adb install -r ${APK_NAME}\`) oder Sideload-App installieren.
+          - **App-Bundle:** \`${AAB_NAME}\`
+
+          <details>
+          <summary>🇬🇧 English Description</summary>
+
+          **Interactive European roulette watch face with live time, steps, and battery for round Wear OS 5+ smartwatches.**
+
+          - **Interactive European Roulette Wheel (37 Pockets, 0–36):** Tap the wheel or raise your wrist — wheel and ivory ball counter-rotate, decelerate naturally, and drop into the target pocket (8 varied outcomes including Green \`0\`, Red, and Black).
+          - **Time, Date, Steps & Battery:** Bold 12h/24h digital clock, date, step counter, battery level with charging bolt, outer telemetry arcs, and optional orbiting seconds dot.
+          - **4 Luxury Color Themes:** *Classic Gold*, *Imperial Emerald*, *Crimson Ruby*, *Midnight Platinum*, plus *Spin on Wake*, *Seconds Marker*, and *Spin Hint* toggles.
+          - **Battery-Friendly Always-On Display (AOD):** Minimalist golden wireframe built with Watch Face Format v2.
+
+          </details>
+
+          ---
+          <sub>ℹ️ Rein dekoratives Zifferblatt zur Zeitanzeige — kein Glücksspiel, keine Einsätze, keine Gewinne, keine Datenerhebung. / Decorative watch face only — not a gambling app, no real-money wagering, no data collection.</sub>
+          EOF
+          ASSETS=(
+            "${RELEASE_APK}"
+            "${RELEASE_AAB}"
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              "${DRAFT_FLAG[@]}" \
+              --title "${TITLE}" \
+              --notes-file release-notes.md
+          fi

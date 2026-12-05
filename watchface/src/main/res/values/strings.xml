@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_face_name">Roulette</string>
+
+    <string name="config_theme_label">Roulette Theme</string>
+    <string name="config_theme_gold">Classic Gold</string>
+    <string name="config_theme_emerald">Imperial Emerald</string>
+    <string name="config_theme_ruby">Crimson Ruby</string>
+    <string name="config_theme_platinum">Midnight Platinum</string>
+
+    <string name="config_wake_spin_label">Spin on Wake</string>
+    <string name="config_seconds_label">Seconds Marker</string>
+    <string name="config_hint_label">Spin Hint</string>
+</resources>

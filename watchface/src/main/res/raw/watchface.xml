@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450">
+
+    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+    <Metadata key="PREVIEW_TIME" value="10:09:30" />
+    <Metadata key="STEP_GOAL" value="10000" />
+
+    <UserConfigurations>
+        <!-- Color theme slots: .0 = Gold Accent, .1 = Steps Accent, .2 = Primary Text, .3 = Low Battery Alert -->
+        <ColorConfiguration id="themeColor" displayName="config_theme_label" defaultValue="0">
+            <ColorOption id="0" displayName="config_theme_gold"
+                colors="#ffe6c260 #ff10b981 #fffff8e7 #ffdc2626" />
+            <ColorOption id="1" displayName="config_theme_emerald"
+                colors="#fff5d061 #ff34d399 #ffecfdf5 #ffef4444" />
+            <ColorOption id="2" displayName="config_theme_ruby"
+                colors="#fff2a68d #fff59e0b #fffff5f0 #ffef4444" />
+            <ColorOption id="3" displayName="config_theme_platinum"
+                colors="#ffe2e8f0 #ff38bdf8 #ffffffff #ff60a5fa" />
+        </ColorConfiguration>
+
+        <BooleanConfiguration id="spinOnWake" displayName="config_wake_spin_label" defaultValue="TRUE" />
+        <BooleanConfiguration id="showSeconds" displayName="config_seconds_label" defaultValue="TRUE" />
+        <BooleanConfiguration id="showSpinHint" displayName="config_hint_label" defaultValue="TRUE" />
+    </UserConfigurations>
+
+    <Scene backgroundColor="#ff000000">
+
+        <!-- 1. Luxury Mahogany & Brushed-Gold Roulette Bowl (Interactive Mode) -->
+        <PartImage x="0" y="0" width="450" height="450" name="roulette_bezel">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="bezel_bg" />
+        </PartImage>
+
+        <!-- 2. Interactive Spinning European Roulette Wheel (Tap + optional Spin on Wake) -->
+        <BooleanConfiguration id="spinOnWake">
+            <!-- Spin on Wake ENABLED: full ball-bounce spin on display wake-up (ON_VISIBLE) and on TAP -->
+            <BooleanOption id="TRUE">
+                <PartAnimatedImage x="35" y="35" width="380" height="380" name="roulette_wheel_wake">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <AnimationController
+                        play="ON_VISIBLE TAP"
+                        repeat="FALSE"
+                        loopCount="1"
+                        resumePlayBack="FALSE"
+                        beforePlaying="THUMBNAIL"
+                        afterPlaying="DO_NOTHING" />
+                    <AnimatedImages change="TAP">
+                        <AnimatedImage resource="spin_17_black" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_07_red" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_26_black" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_00_green" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_32_red" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_08_black" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_23_red" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_14_red" format="WEBP" thumbnail="roulette_idle" />
+                    </AnimatedImages>
+                    <Thumbnail resource="roulette_idle" />
+                </PartAnimatedImage>
+            </BooleanOption>
+
+            <!-- Spin on Wake DISABLED: pure TAP-only full ball-bounce spin -->
+            <BooleanOption id="FALSE">
+                <PartAnimatedImage x="35" y="35" width="380" height="380" name="roulette_wheel_tap">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <AnimationController
+                        play="TAP"
+                        repeat="FALSE"
+                        loopCount="1"
+                        beforePlaying="THUMBNAIL"
+                        afterPlaying="DO_NOTHING" />
+                    <AnimatedImages change="TAP">
+                        <AnimatedImage resource="spin_17_black" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_07_red" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_26_black" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_00_green" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_32_red" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_08_black" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_23_red" format="WEBP" thumbnail="roulette_idle" />
+                        <AnimatedImage resource="spin_14_red" format="WEBP" thumbnail="roulette_idle" />
+                    </AnimatedImages>
+                    <Thumbnail resource="roulette_idle" />
+                </PartAnimatedImage>
+            </BooleanOption>
+        </BooleanConfiguration>
+
+        <!-- 3. Outer Bezel Telemetry Gauges: Steps (Left Arc) & Battery (Right Arc) -->
+        <Group x="0" y="0" width="450" height="450" name="bezel_gauges">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+
+            <!-- Steps Background Track (Left: 215 deg -> 325 deg) -->
+            <PartDraw x="0" y="0" width="450" height="450" name="steps_track">
+                <Arc centerX="225" centerY="225" width="416" height="416"
+                    startAngle="215" endAngle="325" direction="CLOCKWISE">
+                    <Stroke color="#3ce6c260" thickness="7" cap="ROUND" />
+                </Arc>
+            </PartDraw>
+
+            <!-- Steps Dynamic Progress Arc (fills bottom-left -> top-left with STEP_PERCENT) -->
+            <PartDraw x="0" y="0" width="450" height="450" name="steps_progress">
+                <Arc centerX="225" centerY="225" width="416" height="416"
+                    startAngle="215" endAngle="215" direction="CLOCKWISE">
+                    <Transform target="endAngle" value="215 + (clamp([STEP_PERCENT], 0, 100) * 1.1)" />
+                    <Stroke color="[CONFIGURATION.themeColor.1]" thickness="7" cap="ROUND" />
+                </Arc>
+            </PartDraw>
+
+            <!-- Battery Background Track (Right: 35 deg -> 145 deg) -->
+            <PartDraw x="0" y="0" width="450" height="450" name="battery_track">
+                <Arc centerX="225" centerY="225" width="416" height="416"
+                    startAngle="35" endAngle="145" direction="CLOCKWISE">
+                    <Stroke color="#3ce6c260" thickness="7" cap="ROUND" />
+                </Arc>
+            </PartDraw>
+
+            <!-- Battery Dynamic Progress Arc (Normal > 20%, fills upward from 145 deg -> 35 deg) -->
+            <Condition>
+                <Expressions>
+                    <Expression name="battNormal">[BATTERY_PERCENT] &gt; 20</Expression>
+                </Expressions>
+                <Compare expression="battNormal">
+                    <PartDraw x="0" y="0" width="450" height="450" name="battery_progress_normal">
+                        <Arc centerX="225" centerY="225" width="416" height="416"
+                            startAngle="145" endAngle="145" direction="CLOCKWISE">
+                            <Transform target="startAngle" value="145 - (clamp([BATTERY_PERCENT], 0, 100) * 1.1)" />
+                            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                </Compare>
+                <Default>
+                    <PartDraw x="0" y="0" width="450" height="450" name="battery_progress_low">
+                        <Arc centerX="225" centerY="225" width="416" height="416"
+                            startAngle="145" endAngle="145" direction="CLOCKWISE">
+                            <Transform target="startAngle" value="145 - (clamp([BATTERY_PERCENT], 0, 100) * 1.1)" />
+                            <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                </Default>
+            </Condition>
+        </Group>
+
+        <!-- 4. Minimalist Always-On Display (AOD) Wireframe Rings (Low OLED Pixel Ratio) -->
+        <Group x="0" y="0" width="450" height="450" alpha="0" name="ambient_rings">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <Ellipse x="37" y="37" width="376" height="376">
+                    <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2" />
+                </Ellipse>
+                <Ellipse x="139" y="139" width="172" height="172">
+                    <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2" />
+                </Ellipse>
+            </PartDraw>
+        </Group>
+
+        <!-- 5. Center Luxury Turret Medallion (Background + Double Gold Rim) -->
+        <Group x="137" y="137" width="176" height="176" name="center_dial_bg">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <PartDraw x="0" y="0" width="176" height="176">
+                <Ellipse x="2" y="2" width="172" height="172">
+                    <Fill color="#f50c100e" />
+                    <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3" />
+                </Ellipse>
+                <Ellipse x="8" y="8" width="160" height="160">
+                    <Stroke color="#55e6c260" thickness="1" />
+                </Ellipse>
+                <Line startX="34" startY="109" endX="142" endY="109">
+                    <Stroke color="#66e6c260" thickness="1" />
+                </Line>
+            </PartDraw>
+        </Group>
+
+        <!-- 6. Optional Orbiting Golden Second Marker along Center Medallion Rim -->
+        <BooleanConfiguration id="showSeconds">
+            <BooleanOption id="TRUE">
+                <Group x="135" y="135" width="180" height="180" pivotX="0.5" pivotY="0.5" name="seconds_orbit">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Transform target="angle" value="([SECOND_MILLISECOND]) * 6" />
+                    <PartDraw x="85" y="0" width="10" height="10">
+                        <Ellipse x="1" y="1" width="8" height="8">
+                            <Fill color="[CONFIGURATION.themeColor.2]" />
+                        </Ellipse>
+                    </PartDraw>
+                </Group>
+            </BooleanOption>
+        </BooleanConfiguration>
+
+        <!-- 7. Date Display at Top of Center Dial -->
+        <PartText x="155" y="154" width="140" height="22" name="date_text">
+            <Variant mode="AMBIENT" target="alpha" value="175" />
+            <Text align="CENTER" ellipsis="FALSE">
+                <Font family="SYNC_TO_DEVICE" size="14" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                    <Upper>
+                        <Template><![CDATA[%s %d. %s]]><Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template>
+                    </Upper>
+                </Font>
+            </Text>
+        </PartText>
+
+        <!-- 8. Crisp Digital Time (Dead Center, 12h/24h synced to Wear OS system setting) -->
+        <DigitalClock x="145" y="180" width="160" height="62">
+            <TimeText x="0" y="0" width="160" height="62"
+                format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+                <Font family="SYNC_TO_DEVICE" size="46" weight="BOLD" color="[CONFIGURATION.themeColor.2]" />
+            </TimeText>
+        </DigitalClock>
+
+        <!-- 9. Steps Counter (Bottom-Left of Center Dial) -->
+        <Group x="152" y="252" width="74" height="24" name="steps_hud">
+            <Variant mode="AMBIENT" target="alpha" value="150" />
+            <PartImage x="2" y="4" width="16" height="16" tintColor="[CONFIGURATION.themeColor.1]">
+                <Image resource="icon_steps" />
+            </PartImage>
+            <PartText x="20" y="2" width="54" height="20">
+                <Text align="START" ellipsis="FALSE">
+                    <Font family="SYNC_TO_DEVICE" size="15" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Template><![CDATA[%d]]><Parameter expression="[STEP_COUNT]" /></Template>
+                    </Font>
+                </Text>
+            </PartText>
+        </Group>
+
+        <!-- 10. Battery Percentage & Charging Indicator (Bottom-Right of Center Dial) -->
+        <Group x="228" y="252" width="72" height="24" name="battery_hud">
+            <Variant mode="AMBIENT" target="alpha" value="150" />
+            <Condition>
+                <Expressions>
+                    <Expression name="isCharging">[BATTERY_CHARGING_STATUS] == 1</Expression>
+                </Expressions>
+                <Compare expression="isCharging">
+                    <PartImage x="2" y="4" width="16" height="16" tintColor="[CONFIGURATION.themeColor.1]">
+                        <Image resource="icon_bolt" />
+                    </PartImage>
+                </Compare>
+                <Default>
+                    <PartImage x="2" y="4" width="16" height="16" tintColor="[CONFIGURATION.themeColor.0]">
+                        <Image resource="icon_battery" />
+                    </PartImage>
+                </Default>
+            </Condition>
+            <PartText x="20" y="2" width="52" height="20">
+                <Text align="START" ellipsis="FALSE">
+                    <Font family="SYNC_TO_DEVICE" size="15" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Template><![CDATA[%d%%]]><Parameter expression="[BATTERY_PERCENT]" /></Template>
+                    </Font>
+                </Text>
+            </PartText>
+        </Group>
+
+        <!-- 11. Subtle Optional "SPIN" Cue at Bottom of Medallion -->
+        <BooleanConfiguration id="showSpinHint">
+            <BooleanOption id="TRUE">
+                <PartText x="185" y="280" width="80" height="18" name="spin_hint">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="FALSE">
+                        <Font family="SYNC_TO_DEVICE" size="11" weight="BOLD" color="[CONFIGURATION.themeColor.0]">SPIN</Font>
+                    </Text>
+                </PartText>
+            </BooleanOption>
+        </BooleanConfiguration>
+
+    </Scene>
+</WatchFace>

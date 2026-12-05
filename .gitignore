@@ -1,0 +1,22 @@
+# Gradle & Android Studio
+.gradle/
+build/
+watchface/build/
+dist/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Keystores & secrets
+*.jks
+*.keystore
+keystore.properties
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
